@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Admin | Hero Management</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0e17, #111827);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .navbar {
+            background: rgba(20, 20, 40, 0.98);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 40px;
+            margin-bottom: 30px;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(45deg, #ffd700, #ff8c00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            cursor: pointer;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: #fff;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+
+        .nav-links a:hover {
+            color: #ffd700;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .nav-links a.active {
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.12);
+        }
+
+        .nav-links .logout-btn {
+            background: #ff4444;
+            color: #fff;
+            padding: 8px 18px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .nav-links .logout-btn:hover {
+            background: #ff3333;
+        }
+
+        h1 {
+            text-align: center;
+            margin: 12px 0 40px;
+            color: #ffd700;
+            font-size: 2rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 40px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #ffd700;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            outline: none;
+            background: #1f2937;
+            color: #fff;
+        }
+
+        input[type="file"] {
+            padding: 8px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ffd700, #ffa500);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            color: #000;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+
+        .preview {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .preview img {
+            max-width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            min-width: 760px;
+            table-layout: fixed;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table th,
+        table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            vertical-align: middle;
+            word-wrap: break-word;
+        }
+
+        table th {
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.07);
+        }
+
+        table th:nth-child(1),
+        table td:nth-child(1),
+        table th:nth-child(4),
+        table td:nth-child(4) {
+            text-align: center;
+        }
+
+        .slide-image {
+            width: 120px;
+            height: 68px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .delete-btn {
+            background: crimson;
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            color: #fff;
+        }
+
+        .delete-btn:hover {
+            background: red;
+        }
+
+        @media (max-width: 900px) {
+            .navbar {
+                padding: 15px 20px;
+                gap: 12px;
+            }
+
+            .nav-links {
+                width: 100%;
+                justify-content: flex-end;
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+                margin-bottom: 24px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="/css/theme.css">
+    <script src="/js/runtime-config.js"></script>
+    <script src="/js/api-client.js"></script>
+    <script src="/js/shared-navbar.js"></script>
+</head>
+
+<body class="page-admin-hero">
+    <div class="navbar">
+        <div class="logo" onclick="location.href='/admin/admin-dashboard.html'">Mr.A Crackers Admin</div>
+        <div class="nav-links">
+            <a href="/admin/admin-dashboard.html">Dashboard</a>
+            <a href="/admin/admin-products.html">Add Product</a>
+            <a href="/admin/view-products.html">View Products</a>
+            <a href="/admin/category.html">Categories</a>
+            <a href="/admin/admin-hero.html" class="active">Hero</a>
+            <a href="/admin/admin-users.html">Users</a>
+            <a href="/admin/view-orders.html">Orders</a>
+            <button type="button" class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <h1>Hero Carousel Management</h1>
+
+    <div class="card">
+        <form id="heroForm" action="/api/hero" method="POST" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="heroTitle">Hero Title</label>
+                <input id="heroTitle" type="text" name="title" required>
+            </div>
+
+            <div class="form-group">
+                <label for="heroSubtitle">Subtitle</label>
+                <input id="heroSubtitle" type="text" name="subtitle" required>
+            </div>
+
+            <div class="form-group">
+                <label for="imageInput">Upload Image</label>
+                <input type="file" name="image" id="imageInput" required>
+            </div>
+
+            <button type="submit" class="btn">
+                <i class="fas fa-upload"></i> Upload Slide
+            </button>
+
+            <div class="preview" id="preview"></div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2 style="margin-bottom:20px; color:#ffd700;">Existing Slides</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Image</th>
+                        <th>Title</th>
+                        <th>Subtitle</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="heroTableBody"></tbody>
+            </table>
+        </div>
+        <div class="admin-table-pagination" id="heroPaginationContainer">
+            <div class="admin-pagination-info" id="heroPaginationInfo">Showing 0-0 of 0 slides</div>
+            <div class="admin-pagination-controls" id="heroPaginationControls"></div>
+        </div>
+    </div>
+
+    <script src="/js/auth-session.js"></script>
+    <script src="/js/admin-navbar.js"></script>
+    <script>
+        let uploadLimitMb = 1024;
+        let allSlides = [];
+        let currentHeroPage = 1;
+        const HERO_SLIDES_PER_PAGE = 5;
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/\"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        async function parseHeroPayload(response) {
+            const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+            if (contentType.includes("application/json")) {
+                return response.json().catch(() => ({}));
+            }
+
+            if (response.status === 413) {
+                return {
+                    message: "Upload blocked before API (HTTP 413). Nginx/proxy file-size limit increase pannunga."
+                };
+            }
+
+            if (response.status === 502) {
+                return {
+                    message: "Backend unavailable (502 Bad Gateway). PM2/Nginx status check pannunga."
+                };
+            }
+            if (response.status === 503) {
+                return {
+                    message: "Service unavailable (503). Server restart/overload la irukku, retry pannunga."
+                };
+            }
+            if (response.status === 504) {
+                return {
+                    message: "Gateway timeout (504). Large upload took too long."
+                };
+            }
+
+            const text = await response.text().catch(() => "");
+            return { message: text || `Request failed (${response.status})` };
+        }
+
+        function formatMegaBytes(bytes) {
+            const numeric = Number(bytes) || 0;
+            return (numeric / (1024 * 1024)).toFixed(2);
+        }
+
+        function validateHeroUploadSize() {
+            const file = document.getElementById("imageInput")?.files?.[0];
+            if (!file) return;
+
+            const maxBytes = Math.max(1, Number(uploadLimitMb) || 1024) * 1024 * 1024;
+            if (file.size > maxBytes) {
+                throw new Error(
+                    `Hero image too large (${formatMegaBytes(file.size)} MB). Max allowed is ${uploadLimitMb} MB.`
+                );
+            }
+        }
+
+        async function loadUploadLimit() {
+            try {
+                const response = await fetch("/api/health", { cache: "no-store" });
+                const payload = await parseHeroPayload(response);
+                const limit = Number.parseInt(String(payload?.upload_limit_mb || ""), 10);
+                if (Number.isInteger(limit) && limit > 0) {
+                    uploadLimitMb = limit;
+                }
+            } catch (error) {
+                console.warn("Unable to fetch upload limit. Using default:", uploadLimitMb);
+            }
+        }
+
+        document.getElementById("heroForm").addEventListener("submit", async function (event) {
+            event.preventDefault();
+            const title = String(document.getElementById("heroTitle").value || "").trim();
+            const subtitle = String(document.getElementById("heroSubtitle").value || "").trim();
+            if (!title || !subtitle) {
+                alert("Hero title and subtitle are required");
+                return;
+            }
+
+            const formData = new FormData(this);
+
+            try {
+                validateHeroUploadSize();
+
+                const response = await fetch("/api/hero", {
+                    method: "POST",
+                    body: formData,
+                });
+                const payload = await parseHeroPayload(response);
+
+                if (!response.ok) {
+                    throw new Error(payload.message || "Failed to upload hero slide");
+                }
+
+                this.reset();
+                document.getElementById("preview").innerHTML = "";
+                await loadSlides();
+                alert(payload.message || "Hero slide uploaded successfully");
+            } catch (error) {
+                console.error("Hero upload failed:", error);
+                alert(error.message || "Failed to upload hero slide");
+            }
+        });
+
+        document.getElementById("imageInput").addEventListener("change", function () {
+            const file = this.files[0];
+            const preview = document.getElementById("preview");
+            preview.innerHTML = "";
+
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                preview.innerHTML = `<img src="${e.target.result}" alt="Preview" />`;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function getPaginationItems(totalPages, currentPage) {
+            if (totalPages <= 7) {
+                return Array.from({ length: totalPages }, (_, index) => index + 1);
+            }
+
+            const items = [1];
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(totalPages - 1, currentPage + 1);
+
+            if (start > 2) {
+                items.push("ellipsis-start");
+            }
+
+            for (let page = start; page <= end; page += 1) {
+                items.push(page);
+            }
+
+            if (end < totalPages - 1) {
+                items.push("ellipsis-end");
+            }
+
+            items.push(totalPages);
+            return items;
+        }
+
+        function goToHeroPage(page) {
+            const totalPages = Math.max(1, Math.ceil(allSlides.length / HERO_SLIDES_PER_PAGE));
+            const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages);
+            if (safePage === currentHeroPage) return;
+            currentHeroPage = safePage;
+            renderSlides();
+        }
+
+        function renderHeroPagination(totalItems, startIndex, visibleCount) {
+            const infoEl = document.getElementById("heroPaginationInfo");
+            const controlsEl = document.getElementById("heroPaginationControls");
+            if (!infoEl || !controlsEl) return;
+
+            const totalPages = Math.max(1, Math.ceil(totalItems / HERO_SLIDES_PER_PAGE));
+            const from = totalItems > 0 ? startIndex + 1 : 0;
+            const to = totalItems > 0 ? startIndex + visibleCount : 0;
+            infoEl.textContent = `Showing ${from}-${to} of ${totalItems} slides`;
+
+            const paginationItems = getPaginationItems(totalPages, currentHeroPage);
+            let controlsHtml = `
+                <button type="button" class="admin-page-btn" ${currentHeroPage === 1 ? "disabled" : ""} onclick="goToHeroPage(${currentHeroPage - 1})">Prev</button>
+            `;
+
+            paginationItems.forEach((item) => {
+                if (String(item).startsWith("ellipsis")) {
+                    controlsHtml += `<span class="admin-pagination-ellipsis">...</span>`;
+                    return;
+                }
+
+                controlsHtml += `
+                    <button type="button" class="admin-page-btn ${item === currentHeroPage ? "is-active" : ""}" onclick="goToHeroPage(${item})">${item}</button>
+                `;
+            });
+
+            controlsHtml += `
+                <button type="button" class="admin-page-btn" ${currentHeroPage === totalPages ? "disabled" : ""} onclick="goToHeroPage(${currentHeroPage + 1})">Next</button>
+            `;
+            controlsEl.innerHTML = controlsHtml;
+        }
+
+        function renderSlides() {
+            const tableBody = document.getElementById("heroTableBody");
+            if (!tableBody) return;
+
+            if (!Array.isArray(allSlides) || allSlides.length === 0) {
+                tableBody.innerHTML = "<tr><td colspan='4' style='text-align:center;'>No slides found</td></tr>";
+                currentHeroPage = 1;
+                renderHeroPagination(0, 0, 0);
+                return;
+            }
+
+            const totalPages = Math.max(1, Math.ceil(allSlides.length / HERO_SLIDES_PER_PAGE));
+            if (currentHeroPage > totalPages) {
+                currentHeroPage = totalPages;
+            }
+
+            const startIndex = (currentHeroPage - 1) * HERO_SLIDES_PER_PAGE;
+            const pageSlides = allSlides.slice(startIndex, startIndex + HERO_SLIDES_PER_PAGE);
+
+            tableBody.innerHTML = pageSlides.map((slide) => {
+                const fallbackImage = String(slide.image || "").trim();
+                const imageUrl = slide.image_url || (
+                    fallbackImage
+                        ? (/^[a-z][a-z\d+\-.]*:/i.test(fallbackImage) || fallbackImage.startsWith("//") || fallbackImage.startsWith("/")
+                            ? fallbackImage
+                            : `/uploads/${fallbackImage}`)
+                        : ""
+                );
+                const safeTitle = escapeHtml(slide.title || "--");
+                const safeSubtitle = escapeHtml(slide.subtitle || "--");
+                const safeImageUrl = imageUrl || "https://via.placeholder.com/120x68/1a2236/ffffff?text=No+Image";
+
+                return `
+                    <tr>
+                        <td><img class="slide-image" src="${safeImageUrl}" alt="Slide image"></td>
+                        <td>${safeTitle}</td>
+                        <td>${safeSubtitle}</td>
+                        <td>
+                            <button class="delete-btn" type="button" onclick="deleteSlide(${Number(slide.id) || 0})">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+
+            renderHeroPagination(allSlides.length, startIndex, pageSlides.length);
+        }
+
+        async function loadSlides() {
+            try {
+                const res = await fetch("/api/hero", { cache: "no-store" });
+                const slides = await res.json().catch(() => []);
+                allSlides = Array.isArray(slides) ? slides : [];
+                renderSlides();
+            } catch (err) {
+                console.error("Load hero slides error:", err);
+                document.getElementById("heroTableBody").innerHTML = "<tr><td colspan='4' style='text-align:center;'>Failed to load slides</td></tr>";
+                allSlides = [];
+                currentHeroPage = 1;
+                renderHeroPagination(0, 0, 0);
+            }
+        }
+
+        async function deleteSlide(id) {
+            if (!id) return;
+            if (!confirm("Delete this hero slide?")) return;
+
+            const response = await fetch("/api/hero/" + id, { method: "DELETE" });
+            if (!response.ok) {
+                const payload = await response.json().catch(() => ({}));
+                alert(payload.message || "Unable to delete hero slide");
+                return;
+            }
+            await loadSlides();
+        }
+
+        async function logout() {
+            try {
+                await fetch("/api/auth/logout", { method: "POST" });
+            } catch (error) {
+                console.error("Logout API failed:", error);
+            }
+
+            if (window.AuthSession && typeof window.AuthSession.clear === "function") {
+                window.AuthSession.clear();
+            } else {
+                localStorage.removeItem("authSession");
+                localStorage.removeItem("token");
+                localStorage.removeItem("username");
+                localStorage.removeItem("mobile");
+                localStorage.removeItem("role");
+                localStorage.removeItem("isAdmin");
+                localStorage.removeItem("isLoggedIn");
+                localStorage.removeItem("userId");
+            }
+            window.location.href = "/login.html";
+        }
+
+        (async function initPage() {
+            await loadUploadLimit();
+            await loadSlides();
+        })();
+    </script>
+</body>
+
+</html>
+
+
