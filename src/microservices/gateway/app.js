@@ -67,7 +67,13 @@ function proxyApiRequest(req, res) {
     return res.status(404).json({ message: "API route not found" });
   }
 
-  const headers = { ...req.headers, host: `127.0.0.1:${port}` };
+  const publicHost = String(req.headers.host || `localhost:${appConfig.port}`).trim();
+  const headers = {
+    ...req.headers,
+    host: `127.0.0.1:${port}`,
+    "x-forwarded-host": publicHost,
+    "x-forwarded-proto": req.protocol || "http",
+  };
   const upstream = http.request({
     host: "127.0.0.1",
     port,
