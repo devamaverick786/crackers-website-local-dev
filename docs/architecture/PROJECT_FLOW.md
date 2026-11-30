@@ -40,10 +40,11 @@
 - Last admin demotion is blocked.
 - Accepted role values are normalized to `admin`/`user`.
 
-## 5. Local Development
+## 5. Local Microservice Runtime
 
-- The Express server serves both the storefront and API on `http://localhost:3000`.
-- PostgreSQL runs locally; connection settings live in the ignored `.env` file.
-- Product and hero media are stored under the local `uploads/` directory.
-- Create the schema with `docs/database/LOCAL_DATABASE_SETUP.sql` before starting the server.
-- Start with `npm start`; the server checks the database connection before accepting requests.
+- The Gateway on `http://localhost:3000` serves the storefront and existing API paths.
+- The Gateway forwards authentication and user paths to Identity, product/category/hero paths to Catalog, and order paths to Orders.
+- Identity, Catalog, and Orders run as separate Node processes and use local PostgreSQL settings from the ignored `.env` file.
+- Product and hero media is written by Catalog to the shared local `uploads/` directory and served by the Gateway.
+- The `crackers_db` database and table names remain the same. Create the schema with `docs/database/LOCAL_DATABASE_SETUP.sql` only when setting up a new empty local database.
+- Start all processes with `npm.cmd start`; startup waits for the service health checks before printing the website URL.

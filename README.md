@@ -1,92 +1,105 @@
 # Crackers Website
 
-Local development setup for the crackers storefront, admin pages, Express API, PostgreSQL database, and local media uploads.
+Local development setup for the crackers storefront, admin pages, API gateway, domain microservices, PostgreSQL database, and local media uploads.
 
 ## Requirements
 
 - Node.js LTS and npm
-- PostgreSQL and pgAdmin (or the PostgreSQL command line tools)
-- Git is optional if you already have this project folder
+- PostgreSQL and pgAdmin (or PostgreSQL command line tools)
+- Git (only needed to clone the repository)
 
-## 1. Install Node packages
+## 1. Install dependencies
 
-Open PowerShell in this project folder and run:
+Open PowerShell in the project folder and run:
 
 ```powershell
-npm install
+npm.cmd install
 ```
+
+`package-lock.json` pins the dependency versions. Do not copy or commit `node_modules`; npm builds it on each computer.
 
 ## 2. Create the local database
 
-In pgAdmin, connect to your local PostgreSQL server and create a database named `crackers_db`. Select that database, open **Tools → Query Tool**, open `docs/database/LOCAL_DATABASE_SETUP.sql`, and execute it.
+In pgAdmin, connect to your local PostgreSQL server and create a database named `crackers_db`. Select that database, open **Tools > Query Tool**, open `docs/database/LOCAL_DATABASE_SETUP.sql`, and execute it.
 
-The setup script creates the tables used by the app. It does not add sample products or categories, so the storefront starts empty until you add them in the admin pages.
+The database name, `public` schema, table names, and existing website data model are unchanged by the microservice split. The SQL creates the tables but no sample categories or products.
 
 ## 3. Configure the local app
 
-Create `.env` from the example file:
+Create a local `.env` file from the checked-in template:
 
 ```powershell
 Copy-Item .env.example .env
+notepad .env
 ```
 
-Edit `.env` and set `DB_PASSWORD` to the password you chose for your local PostgreSQL user. The other database defaults use `localhost:5432`, database `crackers_db`, and user `postgres`.
+Set `DB_PASSWORD` to the password for your local PostgreSQL user. The default database settings use `localhost:5432`, database `crackers_db`, and user `postgres`. Keep `.env` private; Git ignores it.
 
-The checked-in `.env.example` is for local development. `.env` is ignored by Git and must not be committed.
+The service ports in `.env.example` are:
 
-## 4. Start the website
+| Part | Local port |
+| --- | ---: |
+| Website and API gateway | 3000 |
+| Identity/auth service | 3101 |
+| Catalog service | 3102 |
+| Orders service | 3103 |
+
+If one of these ports is already in use, change the matching value in `.env`.
+
+## 4. Start the website and services
+
+Make sure PostgreSQL is running, then in PowerShell run:
 
 ```powershell
-npm start
+npm.cmd start
 ```
 
-The server checks PostgreSQL before it starts listening. A successful start prints `PostgreSQL connected` and the local URL.
+The launcher starts three API services and the gateway. Open <http://localhost:3000>. The gateway health endpoint reports each service: <http://localhost:3000/api/health>.
 
-- Website: <http://localhost:3000>
-- API health: <http://localhost:3000/api/health>
-- Products API: <http://localhost:3000/api/products>
+Stop all services by pressing **Ctrl+C** in the same PowerShell window. For automatic restart when server files change, use `npm.cmd run dev`.
 
-Stop the server with **Ctrl+C** in the PowerShell window.
+## 5. Add an admin account and products
 
-For automatic restart while editing backend files, use:
-
-```powershell
-npm run dev
-```
-
-## 5. Create an admin account and add products
-
-1. Open the website and register a user.
-2. In pgAdmin, run the following query in `crackers_db`, replacing the mobile number with the one used at registration:
+1. Register an account through the website.
+2. In pgAdmin, run the following query in `crackers_db`, replacing the mobile number with the one used during registration:
 
    ```sql
    UPDATE users SET role = 'admin' WHERE mobile = 'YOUR_10_DIGIT_MOBILE';
    ```
 
-3. Log out and log in again. Open the admin page from the site navigation.
-4. Add categories, products, and hero slides. Uploaded media is saved in the local `uploads/` folder.
+3. Log out and log in again, then open the admin page from the site navigation.
+4. Add categories and products. Uploaded product and hero media is saved in the shared local `uploads/` folder.
 
-## Configuration notes
+## Architecture
 
-- Local PostgreSQL is configured through `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USER`, and `DB_PASSWORD` in `.env`.
-- Uploads always stay in `uploads/`.
-- The frontend and API are served by the same Express server, so the browser uses relative `/api` and `/uploads` paths.
-- `JWT_SECRET` in `.env` is a development-only value. Use a private random value if the app is exposed beyond your own computer.
-- Database setup is manual; the app does not run SQL migrations automatically.
+- **Gateway** serves the existing frontend and forwards the existing `/api/...` URLs to the correct service.
+- **Identity service** handles registration, login, sessions, users, and saved addresses.
+- **Catalog service** handles products, categories, hero slides, and uploaded media.
+- **Orders service** handles order creation, user order history, and admin order management.
+- **PostgreSQL** keeps the existing `crackers_db` database, `public` schema, and table names so current data and SQL setup remain compatible.
+
+Each service runs as its own Node process and has its own health endpoint. For this local demonstration, the services share the existing database and PostgreSQL tables; per-service databases are not configured.
+
+See [Microservices Architecture](docs/architecture/MICROSERVICES.md) for the route map and runtime details.
 
 ## Common problems
 
-- **`node` or `npm` not recognized:** Install Node.js LTS, close and reopen PowerShell, then retry `node --version` and `npm --version`.
-- **Database connection refused:** Make sure the PostgreSQL service is running and that `DB_HOST`, `DB_PORT`, and `DB_DATABASE` match your local setup.
-- **Password authentication failed:** Update `DB_PASSWORD` in `.env` to the PostgreSQL password you set during installation.
-- **Products API returns a database error:** Run `docs/database/LOCAL_DATABASE_SETUP.sql` against the `crackers_db` database.
-- **Port 3000 is busy:** Change `PORT` in `.env` and open the matching localhost port.
+- **`node` or `npm` is not recognized:** Install Node.js LTS, close and reopen PowerShell, then retry `node --version` and `npm.cmd --version`.
+- **Database connection refused:** Start the PostgreSQL Windows service and check `DB_HOST`, `DB_PORT`, and `DB_DATABASE` in `.env`.
+- **Password authentication failed:** Set `DB_PASSWORD` in `.env` to your PostgreSQL password.
+- **Products API returns a database error:** Run `docs/database/LOCAL_DATABASE_SETUP.sql` against `crackers_db`.
+- **A port is already in use:** Change `PORT`, `IDENTITY_SERVICE_PORT`, `CATALOG_SERVICE_PORT`, or `ORDER_SERVICE_PORT` in `.env`; each must be unique.
+- **Gateway reports a service unavailable:** Check the startup log for that service and confirm PostgreSQL is running.
 
 ## Project layout
 
 ```text
-public/                         Storefront and admin pages
-src/                            Express API, routes, services, and database config
-docs/database/LOCAL_DATABASE_SETUP.sql
-uploads/                        Local product and hero media
+public/                              Existing storefront and admin pages
+src/microservices/gateway/           Static site host and API gateway
+src/microservices/identity/          Authentication, users, and addresses
+src/microservices/catalog/           Products, categories, heroes, and uploads
+src/microservices/orders/            Order APIs
+src/routes/ src/controllers/ src/services/  Existing domain APIs and logic
+docs/database/LOCAL_DATABASE_SETUP.sql      Existing local database setup
+uploads/                             Product and hero images/videos
 ```

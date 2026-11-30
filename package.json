@@ -1,12 +1,12 @@
 {
     "name": "crackers-website",
     "version": "1.0.0",
-    "description": "Local crackers e-commerce website with an Express API and PostgreSQL.",
+    "description": "Local-first crackers e-commerce website using an API gateway and domain microservices.",
     "main": "src/server.js",
     "type": "commonjs",
     "scripts": {
         "start": "node src/server.js",
-        "dev": "nodemon src/server.js"
+        "dev": "nodemon --watch src --signal SIGTERM src/server.js"
     },
     "keywords": [],
     "author": "",
