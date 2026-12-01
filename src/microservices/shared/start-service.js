@@ -1,7 +1,11 @@
 require("dotenv").config();
 
 async function startService({ app, name }) {
-  const required = ["JWT_SECRET", "DB_DATABASE", "DB_USER", "DB_PASSWORD"];
+  const servicePrefix = { identity: "IDENTITY_DB", catalog: "CATALOG_DB", orders: "ORDERS_DB" }[process.env.SERVICE_NAME];
+  const required = ["JWT_SECRET", "SERVICE_INTERNAL_TOKEN", "DB_HOST", "DB_PORT"];
+  if (servicePrefix) {
+    required.push(`${servicePrefix}_DATABASE`, `${servicePrefix}_USER`, `${servicePrefix}_PASSWORD`);
+  }
   const missing = required.filter((key) => !String(process.env[key] || "").trim());
   if (missing.length) {
     throw new Error(`Missing required environment values: ${missing.join(", ")}`);

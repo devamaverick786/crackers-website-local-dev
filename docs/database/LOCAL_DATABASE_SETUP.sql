@@ -1,5 +1,6 @@
--- Local PostgreSQL schema for the Crackers Website.
--- Run once in the crackers_db database. This creates tables only; it adds no sample catalog data.
+-- Legacy single-database schema for the pre-microservices project.
+-- Keep this for creating/repairing the source crackers_db before running db:split.
+-- New installations should use npm.cmd run db:setup instead.
 
 BEGIN;
 

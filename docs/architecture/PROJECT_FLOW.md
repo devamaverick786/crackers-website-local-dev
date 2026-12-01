@@ -44,7 +44,8 @@
 
 - The Gateway on `http://localhost:3000` serves the storefront and existing API paths.
 - The Gateway forwards authentication and user paths to Identity, product/category/hero paths to Catalog, and order paths to Orders.
-- Identity, Catalog, and Orders run as separate Node processes and use local PostgreSQL settings from the ignored `.env` file.
+- Identity, Catalog, and Orders run as separate Node processes; each connects to its own PostgreSQL database and login from the ignored `.env` file.
 - Product and hero media is written by Catalog to the shared local `uploads/` directory and served by the Gateway.
-- The `crackers_db` database and table names remain the same. Create the schema with `docs/database/LOCAL_DATABASE_SETUP.sql` only when setting up a new empty local database.
+- Table names remain the same and are distributed among `crackers_identity_db`, `crackers_catalog_db`, and `crackers_orders_db`.
+- For existing data, run `npm.cmd run db:split`; it copies from `crackers_db` and leaves that source database intact. For a fresh install, run `npm.cmd run db:setup`.
 - Start all processes with `npm.cmd start`; startup waits for the service health checks before printing the website URL.

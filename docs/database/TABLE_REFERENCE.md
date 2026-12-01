@@ -1,5 +1,11 @@
 # Local Database Table Reference
 
+In the microservices version, table names and columns stay the same, but tables are
+distributed across service-owned databases. `users` and `user_addresses` live in
+`crackers_identity_db`; `categories`, `products`, and `hero_slides` live in
+`crackers_catalog_db`; `orders` and `order_items` live in `crackers_orders_db`.
+Cross-service IDs are validated through service APIs rather than PostgreSQL foreign keys.
+
 ## `categories`
 
 - `id` integer, PK, auto increment

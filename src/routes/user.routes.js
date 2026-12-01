@@ -1,16 +1,24 @@
 const express = require('express');
 const router = express.Router();
+const authenticateToken = require('../middleware/auth.middleware');
 
-// Database connection (app.js la irundhu use pannalam)
-const db = require('../config/db'); // Adjust path if needed
+const db = require('../config/db');
+
+router.use(authenticateToken);
+
+function getAuthorizedUserId(req, requestedId) {
+    const userId = Number.parseInt(String(req.user?.id || ''), 10);
+    if (!Number.isInteger(userId) || userId <= 0) return null;
+    if (requestedId && Number.parseInt(String(requestedId), 10) !== userId) return false;
+    return userId;
+}
 
 // ✅ GET /api/user/addresses - Fetch user addresses
 router.get('/addresses', async (req, res) => {
     try {
-        const { user_id } = req.query;
-        if (!user_id) {
-            return res.status(400).json({ error: 'user_id required' });
-        }
+        const userId = getAuthorizedUserId(req, req.query.user_id);
+        if (userId === false) return res.status(403).json({ error: 'Cannot access another user\'s addresses' });
+        if (!userId) return res.status(401).json({ error: 'Login required' });
 
         const query = `
             SELECT * FROM user_addresses 
@@ -18,7 +26,7 @@ router.get('/addresses', async (req, res) => {
             ORDER BY is_default DESC, created_at DESC
         `;
 
-        const result = await db.query(query, [user_id]);
+        const result = await db.query(query, [userId]);
         res.json(result.rows);
     } catch (error) {
         console.error('DB Error:', error);
@@ -29,16 +37,16 @@ router.get('/addresses', async (req, res) => {
 // ✅ POST /api/user/addresses - Save new address (as DEFAULT)
 router.post('/addresses', async (req, res) => {
     try {
-        const { user_id, address } = req.body;
+        const { user_id: requestedUserId, address } = req.body;
+        const userId = getAuthorizedUserId(req, requestedUserId);
 
-        if (!user_id || !address) {
-            return res.status(400).json({ error: 'user_id and address required' });
-        }
+        if (userId === false) return res.status(403).json({ error: 'Cannot save an address for another user' });
+        if (!userId || !address) return res.status(400).json({ error: 'Login and address are required' });
 
         // First make ALL existing addresses non-default
         await db.query(
             'UPDATE user_addresses SET is_default = FALSE WHERE user_id = $1',
-            [user_id]
+            [userId]
         );
 
         // Insert NEW address as DEFAULT
@@ -49,7 +57,7 @@ router.post('/addresses', async (req, res) => {
         `;
 
         const result = await db.query(query, [
-            user_id,
+            userId,
             address.name,
             address.mobile,
             address.line1,

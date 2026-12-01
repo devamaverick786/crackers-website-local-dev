@@ -52,7 +52,7 @@ process.on("SIGTERM", () => stopAll(0));
 function launch(service) {
   const child = fork(path.join(__dirname, "microservices", service.file), [], {
     cwd: rootDirectory,
-    env: { ...process.env, PORT: String(service.port) },
+    env: { ...process.env, PORT: String(service.port), SERVICE_NAME: service.name },
     stdio: "inherit",
   });
   children.push(child);
@@ -91,7 +91,7 @@ async function waitForHealth(service) {
 
 async function start() {
   try {
-    const required = ["JWT_SECRET", "DB_DATABASE", "DB_USER", "DB_PASSWORD"];
+    const required = ["JWT_SECRET", "SERVICE_INTERNAL_TOKEN"];
     const missing = required.filter((key) => !String(process.env[key] || "").trim());
     if (missing.length) throw new Error(`Missing required environment values: ${missing.join(", ")}`);
 

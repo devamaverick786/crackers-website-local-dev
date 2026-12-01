@@ -2,6 +2,42 @@
 // ✅ FIXED: Changed from '../config/database' to '../config/db'
 const pool = require('../config/db');  // Your database file is db.js, not database.js
 
+async function updateCatalogInventory(action, productId, quantity) {
+  const catalogPort = Number.parseInt(process.env.CATALOG_SERVICE_PORT || "3102", 10);
+  const response = await fetch(`http://127.0.0.1:${catalogPort}/internal/inventory/${action}`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-internal-service-token": process.env.SERVICE_INTERNAL_TOKEN || "",
+    },
+    body: JSON.stringify({ product_id: productId, quantity }),
+    signal: AbortSignal.timeout(5000),
+  });
+
+  let payload = {};
+  try {
+    payload = await response.json();
+  } catch (error) {
+    payload = {};
+  }
+  if (!response.ok) {
+    const failure = new Error(payload.message || `Catalog inventory service returned ${response.status}`);
+    failure.status = response.status;
+    throw failure;
+  }
+  return payload;
+}
+
+async function releaseReservedInventory(reservations) {
+  for (const reservation of [...reservations].reverse()) {
+    try {
+      await updateCatalogInventory("release", reservation.productId, reservation.quantity);
+    } catch (error) {
+      console.error("Inventory compensation failed:", reservation.productId, error.message);
+    }
+  }
+}
+
 class OrdersController {
   // Get all orders (Admin)
   async getAllOrders(req, res) {
@@ -104,13 +140,12 @@ class OrdersController {
 
   // Create new order
   async createOrder(req, res) {
-    const client = await pool.connect();
+    const reservations = [];
+    let client;
+    let transactionStarted = false;
     try {
-      await client.query('BEGIN');
-
       const {
         order_id,
-        user_id,
         customer_name,
         mobile,
         address_line1,
@@ -122,6 +157,42 @@ class OrdersController {
         total_amount,
         items
       } = req.body;
+
+      if (!String(order_id || "").trim()) {
+        return res.status(400).json({ message: "order_id is required" });
+      }
+      if (!Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ message: "At least one order item is required" });
+      }
+
+      const normalizedItems = items.map((item) => {
+        const productId = Number(item?.product_id);
+        const itemQuantity = Number(item?.quantity);
+        const unitPrice = Number(item?.price ?? item?.unit_price);
+        if (!Number.isInteger(productId) || productId <= 0 ||
+            !Number.isInteger(itemQuantity) || itemQuantity <= 0 ||
+            !Number.isFinite(unitPrice) || unitPrice < 0) {
+          const invalid = new Error("Each order item needs a valid product, positive whole quantity, and price");
+          invalid.status = 400;
+          throw invalid;
+        }
+        return {
+          productId,
+          quantity: itemQuantity,
+          unitPrice,
+          name: String(item?.name || item?.product_name || "Product"),
+        };
+      });
+
+      // Inventory belongs to Catalog, so Orders reserves through its private API.
+      for (const item of normalizedItems) {
+        await updateCatalogInventory("reserve", item.productId, item.quantity);
+        reservations.push({ productId: item.productId, quantity: item.quantity });
+      }
+
+      client = await pool.connect();
+      await client.query('BEGIN');
+      transactionStarted = true;
 
       // Insert order
       const orderQuery = `
@@ -135,7 +206,7 @@ class OrdersController {
 
       const orderValues = [
         order_id,
-        user_id || null,
+        req.user?.id || null,
         customer_name,
         mobile,
         address_line1,
@@ -157,47 +228,37 @@ class OrdersController {
         ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP)
       `;
 
-      for (const item of items) {
-        const itemQuantity = Math.max(1, Number(item.quantity) || 1);
-        const productId = Number.parseInt(item.product_id, 10);
-
+      for (const item of normalizedItems) {
         await client.query(itemQuery, [
           order_id,
-          Number.isFinite(productId) ? productId : null,
-          item.name || item.product_name,
-          itemQuantity,
-          item.price || item.unit_price,
-          (item.price || item.unit_price || 0) * itemQuantity
+          item.productId,
+          item.name,
+          item.quantity,
+          item.unitPrice,
+          item.unitPrice * item.quantity
         ]);
-
-        // Keep stock updates inside the same DB transaction as order creation.
-        if (Number.isFinite(productId) && productId > 0) {
-          const stockUpdate = await client.query(
-            `UPDATE products
-             SET quantity = COALESCE(quantity, 0) - $1
-             WHERE id = $2 AND COALESCE(quantity, 0) >= $1
-             RETURNING id`,
-            [itemQuantity, productId]
-          );
-
-          if (stockUpdate.rowCount === 0) {
-            throw new Error(`Insufficient stock for product ${productId}`);
-          }
-        }
       }
 
       await client.query('COMMIT');
+      transactionStarted = false;
 
       res.status(201).json({
         message: 'Order created successfully',
         order: orderResult.rows[0]
       });
     } catch (error) {
-      await client.query('ROLLBACK');
+      if (transactionStarted && client) {
+        try {
+          await client.query('ROLLBACK');
+        } catch (rollbackError) {
+          console.error('Order rollback failed:', rollbackError.message);
+        }
+      }
+      await releaseReservedInventory(reservations);
       console.error('Error in createOrder:', error);
-      res.status(500).json({ message: 'Error creating order', error: error.message });
+      res.status(error.status || 500).json({ message: 'Error creating order', error: error.message });
     } finally {
-      client.release();
+      if (client) client.release();
     }
   }
 

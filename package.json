@@ -6,7 +6,9 @@
     "type": "commonjs",
     "scripts": {
         "start": "node src/server.js",
-        "dev": "nodemon --watch src --signal SIGTERM src/server.js"
+        "dev": "nodemon --watch src --signal SIGTERM src/server.js",
+        "db:setup": "node scripts/database-manager.js setup",
+        "db:split": "node scripts/database-manager.js split"
     },
     "keywords": [],
     "author": "",

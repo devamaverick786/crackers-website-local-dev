@@ -3,10 +3,11 @@ const ordersController = require("../controllers/order.controller");
 const authenticateToken = require("../middleware/auth.middleware");
 
 const { requireAdmin } = authenticateToken;
+const optionalAuthenticateToken = authenticateToken.optionalAuthenticateToken;
 const router = express.Router();
 
 // Public routes
-router.post("/", ordersController.createOrder.bind(ordersController));
+router.post("/", optionalAuthenticateToken, ordersController.createOrder.bind(ordersController));
 router.get("/:orderId", authenticateToken, ordersController.getOrderById.bind(ordersController));
 
 // User routes

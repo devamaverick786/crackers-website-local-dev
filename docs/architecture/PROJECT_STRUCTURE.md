@@ -2,7 +2,7 @@
 
 ## Runtime flow
 
-`src/server.js` starts the Gateway plus the Identity, Catalog, and Orders API services as separate Node processes. The Gateway serves `public/` and forwards the existing `/api/...` URLs to the owning service. Each domain service uses the existing shared local PostgreSQL database.
+`src/server.js` starts the Gateway plus the Identity, Catalog, and Orders API services as separate Node processes. The Gateway serves `public/` and forwards the existing `/api/...` URLs to the owning service. Each domain service has its own PostgreSQL database and login.
 
 ## Main folders
 
@@ -32,4 +32,4 @@ uploads/                        Product and hero media stored locally
 - The browser refreshes the session through `GET /api/auth/session`.
 - For first local admin access, register an account and promote it in PostgreSQL as described in `README.md`.
 
-For service ownership, ports, and the shared database compatibility decision, see `MICROSERVICES.md`.
+For service ownership, database migration, and port details, see `MICROSERVICES.md`.
